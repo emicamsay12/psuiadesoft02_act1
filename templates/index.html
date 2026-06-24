@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeckoTools — Top 20 Criptomonedas</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <span class="logo">🦎 GeckoTools</span>
+      <span class="subtitle">Top 20 criptomonedas por capitalización de mercado</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="table-wrapper">
+      <div id="status" class="status-message">Cargando datos...</div>
+      <table id="crypto-table" class="hidden">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Icono</th>
+            <th>Nombre</th>
+            <th>Símbolo</th>
+            <th>Precio (€)</th>
+            <th>Variación 24h</th>
+            <th>Cap. de mercado (€)</th>
+          </tr>
+        </thead>
+        <tbody id="crypto-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    <p>Datos proporcionados por <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
