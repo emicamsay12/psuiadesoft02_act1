@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeckoTools &mdash; Mi Portfolio</title>
+  <script>(function(){var t=localStorage.getItem("gt_theme")||"dark";document.documentElement.setAttribute("data-theme",t);}());</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <span class="logo">GeckoTools</span>
+      <span class="subtitle">Mi Portfolio de Criptomonedas</span>
+      <div class="header-right">
+        <div class="header-user">
+          <span class="header-username">{{ current_user.username }}</span>
+          <button id="historial-toggle-btn" class="btn-historial">Ver historial</button>
+          <a href="/" class="portfolio-back-link">&#8592; Mercado</a>
+          <a href="{{ url_for('logout') }}" class="btn-logout">Salir</a>
+        </div>
+        <button id="theme-toggle" class="theme-toggle" title="Cambiar a modo claro" aria-label="Cambiar a modo claro">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portfolio-view" style="padding-top:24px">
+
+    <!-- Summary -->
+    <div class="portfolio-summary-grid">
+      <div class="portfolio-stats">
+        <div class="stat-card">
+          <span class="stat-label">Inversi&oacute;n neta</span>
+          <span id="pt-invested" class="stat-value">&#8212;</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Valor actual</span>
+          <span id="pt-total" class="stat-value">&#8212;</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">P&amp;L Realizado</span>
+          <div class="stat-delta-row">
+            <span id="pt-pnl-realized" class="stat-value">&#8212;</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">P&amp;L No Realizado</span>
+          <div class="stat-delta-row">
+            <span id="pt-pnl-unrealized" class="stat-value">&#8212;</span>
+            <span id="pt-pnl-unrealized-pct" class="stat-badge">&#8212;</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">P&amp;L Total</span>
+          <div class="stat-delta-row">
+            <span id="pt-pnl" class="stat-value">&#8212;</span>
+            <span id="pt-pnl-pct" class="stat-badge">&#8212;</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Variaci&oacute;n 24h</span>
+          <div class="stat-delta-row">
+            <span id="pt-delta" class="stat-value">&#8212;</span>
+            <span id="pt-delta-pct" class="stat-badge">&#8212;</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Activos</span>
+          <span id="pt-count" class="stat-value">0</span>
+        </div>
+      </div>
+      <div class="portfolio-donut-wrapper">
+        <canvas id="portfolio-donut"></canvas>
+        <div id="portfolio-donut-empty" class="donut-empty">A&ntilde;ade criptos para ver la distribuci&oacute;n</div>
+      </div>
+    </div>
+
+    <!-- Register transaction -->
+    <div class="portfolio-add-section">
+      <h3 class="portfolio-add-title">Registrar transacci&oacute;n</h3>
+      <div class="portfolio-add-row">
+        <div class="portfolio-search-wrapper">
+          <div class="search-container" id="pf-search-container">
+            <span class="search-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            </span>
+            <input
+              type="text"
+              id="portfolio-search-input"
+              class="search-input"
+              placeholder="Buscar criptomoneda..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div id="portfolio-selected" class="portfolio-selected hidden">
+            <img id="ps-icon" class="coin-icon" src="" alt="" style="display:none" />
+            <span id="ps-name" class="coin-name"></span>
+            <span id="ps-symbol" class="coin-symbol"></span>
+            <button id="ps-clear" class="ps-clear" aria-label="Cambiar moneda">&#10005;</button>
+          </div>
+          <ul id="portfolio-search-dropdown" class="search-dropdown hidden" role="listbox"></ul>
+        </div>
+        <select id="portfolio-tx-type" class="pf-tx-type">
+          <option value="buy">Compra</option>
+          <option value="sell">Venta</option>
+        </select>
+        <input
+          type="number"
+          id="portfolio-amount"
+          class="portfolio-amount-input"
+          placeholder="Cantidad"
+          min="0"
+          step="any"
+        />
+        <input
+          type="number"
+          id="portfolio-price"
+          class="portfolio-amount-input"
+          placeholder="Precio (&euro;/unidad)"
+          min="0"
+          step="any"
+        />
+        <input
+          type="date"
+          id="portfolio-date"
+          class="portfolio-amount-input pf-date-input"
+        />
+        <button id="portfolio-add-btn" class="portfolio-add-btn" disabled>Registrar</button>
+      </div>
+      <div id="portfolio-add-error" class="portfolio-add-error hidden"></div>
+    </div>
+
+    <!-- Portfolio table -->
+    <div class="table-wrapper">
+      <div id="portfolio-status" class="status-message">Tu portfolio est&aacute; vac&iacute;o. Registra tu primera transacci&oacute;n arriba.</div>
+      <table id="portfolio-table" class="hidden">
+        <thead>
+          <tr>
+            <th>Cripto</th>
+            <th>Cantidad / P. Medio</th>
+            <th>Precio actual</th>
+            <th>Inversi&oacute;n neta</th>
+            <th>Valor actual</th>
+            <th>P&amp;L</th>
+            <th>Var. 24h</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="portfolio-body"></tbody>
+      </table>
+    </div>
+
+    <!-- Transaction History -->
+    <section id="historial-section" class="historial-section hidden">
+      <div class="historial-header">
+        <h3 class="historial-title">Historial de transacciones</h3>
+        <div class="historial-filters">
+          <select id="hist-filter-coin" class="hist-filter-select">
+            <option value="">Todas las criptos</option>
+          </select>
+          <select id="hist-filter-type" class="hist-filter-select">
+            <option value="">Todos los tipos</option>
+            <option value="buy">Compras</option>
+            <option value="sell">Ventas</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <p id="historial-empty" class="status-message hidden">No hay transacciones que mostrar.</p>
+        <table id="historial-table" class="historial-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Cripto</th>
+              <th>Cantidad</th>
+              <th>Precio unit.</th>
+              <th>Total operaci&oacute;n</th>
+              <th>P&amp;L venta</th>
+            </tr>
+          </thead>
+          <tbody id="historial-body"></tbody>
+        </table>
+      </div>
+      <div class="historial-summary">
+        <div class="hist-sum-item">
+          <span class="hist-sum-label">Total compras</span>
+          <span id="hist-sum-buy" class="hist-sum-val">&#8212;</span>
+        </div>
+        <div class="hist-sum-sep"></div>
+        <div class="hist-sum-item">
+          <span class="hist-sum-label">Total ventas</span>
+          <span id="hist-sum-sell" class="hist-sum-val up">&#8212;</span>
+        </div>
+        <div class="hist-sum-sep"></div>
+        <div class="hist-sum-item">
+          <span class="hist-sum-label">P&amp;L realizado</span>
+          <span id="hist-sum-pnl" class="hist-sum-val">&#8212;</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Historial modal -->
+  <div id="historial-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Historial de transacciones">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-coin-info">
+          <img id="modal-coin-icon" class="coin-icon" src="" alt="" />
+          <span id="modal-coin-name" class="coin-name"></span>
+        </div>
+        <button id="modal-close" class="chart-close" aria-label="Cerrar">&#10005;</button>
+      </div>
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <span class="stat-label">Cantidad neta</span>
+          <span id="modal-total-amount" class="modal-stat-value">&#8212;</span>
+        </div>
+        <div class="modal-stat">
+          <span class="stat-label">Precio medio compra</span>
+          <span id="modal-avg-price" class="modal-stat-value">&#8212;</span>
+        </div>
+        <div class="modal-stat">
+          <span class="stat-label">P&amp;L Realizado</span>
+          <span id="modal-total-cost" class="modal-stat-value">&#8212;</span>
+        </div>
+        <div class="modal-stat">
+          <span class="stat-label">Valor actual</span>
+          <span id="modal-current-val" class="modal-stat-value">&#8212;</span>
+        </div>
+      </div>
+      <div class="modal-body">
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Cantidad</th>
+              <th>Precio</th>
+              <th>Importe</th>
+            </tr>
+          </thead>
+          <tbody id="modal-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Datos proporcionados por <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/portfolio.js') }}"></script>
+</body>
+</html>

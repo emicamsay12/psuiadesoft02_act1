@@ -3,41 +3,136 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeckoTools — Top 20 Criptomonedas</title>
+  <title>GeckoTools &mdash; Top 20 Criptomonedas</title>
+  <script>(function(){var t=localStorage.getItem("gt_theme")||"dark";document.documentElement.setAttribute("data-theme",t);}());</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <span class="logo">🦎 GeckoTools</span>
-      <span class="subtitle">Top 20 criptomonedas por capitalización de mercado</span>
+      <span class="logo">GeckoTools</span>
+      <span class="subtitle">Top 20 criptomonedas por capitalizaci&oacute;n de mercado</span>
+      <div class="header-right">
+        {% if current_user.is_authenticated %}
+          <div class="header-user">
+            <span class="header-username">{{ current_user.username }}</span>
+            <a href="/portfolio" class="portfolio-header-btn">Portfolio</a>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Salir</a>
+          </div>
+        {% else %}
+          <a href="/portfolio" class="portfolio-header-btn">Portfolio</a>
+          <a href="{{ url_for('login_page') }}" class="btn-login">Entrar</a>
+        {% endif %}
+        <button id="theme-toggle" class="theme-toggle" title="Cambiar a modo claro" aria-label="Cambiar a modo claro">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main id="main-view">
+    <!-- Search bar -->
+    <div class="search-bar-wrapper">
+      <div class="search-container">
+        <span class="search-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </span>
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Buscar criptomoneda por nombre..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="search-clear" class="search-clear hidden" aria-label="Limpiar b&uacute;squeda">&#10005;</button>
+      </div>
+      <ul id="search-dropdown" class="search-dropdown hidden" role="listbox"></ul>
+    </div>
+
     <div class="table-wrapper">
       <div id="status" class="status-message">Cargando datos...</div>
       <table id="crypto-table" class="hidden">
         <thead>
           <tr>
-            <th>#</th>
+            <th class="col-fav"></th>
+            <th class="col-check" title="A&ntilde;adir al comparador"></th>
+            <th class="th-rank">#</th>
             <th>Icono</th>
             <th>Nombre</th>
-            <th>Símbolo</th>
-            <th>Precio (€)</th>
-            <th>Variación 24h</th>
-            <th>Cap. de mercado (€)</th>
+            <th>S&iacute;mbolo</th>
+            <th class="sortable" data-sort="price">Precio (&euro;) <span class="sort-arrow">&#8597;</span></th>
+            <th class="sortable" data-sort="change">Variaci&oacute;n 24h <span class="sort-arrow">&#8597;</span></th>
+            <th class="sortable" data-sort="market_cap">Cap. de mercado (&euro;) <span class="sort-arrow">&#8597;</span></th>
           </tr>
         </thead>
         <tbody id="crypto-body"></tbody>
       </table>
     </div>
+
+    <!-- Single-coin chart panel -->
+    <div id="chart-panel" class="chart-panel hidden">
+      <div class="chart-panel-header">
+        <div class="chart-coin-info">
+          <img id="chart-coin-icon" src="" alt="" class="chart-coin-icon" />
+          <span id="chart-coin-name" class="chart-coin-name"></span>
+          <span id="chart-coin-symbol" class="chart-coin-symbol"></span>
+        </div>
+        <div class="chart-controls">
+          <button id="chart-add-compare" class="chart-add-compare">+ Comparar</button>
+          <button class="day-btn active" data-days="7">7D</button>
+          <button class="day-btn" data-days="30">30D</button>
+          <button class="day-btn" data-days="90">90D</button>
+          <button id="chart-close" class="chart-close" title="Cerrar">&#10005;</button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div id="chart-loader" class="chart-loader">Cargando gr&aacute;fico...</div>
+        <div id="chart-error" class="chart-error hidden"></div>
+        <canvas id="price-chart" class="hidden"></canvas>
+      </div>
+    </div>
+
+    <!-- Compare chart panel -->
+    <div id="compare-panel" class="chart-panel hidden">
+      <div class="chart-panel-header">
+        <div class="chart-coin-info">
+          <span class="chart-coin-name">Comparativa de precios</span>
+          <span class="chart-coin-symbol compare-panel-note">variaci&oacute;n % desde el inicio del periodo</span>
+        </div>
+        <div class="chart-controls">
+          <button class="cmp-day-btn" data-days="7">7D</button>
+          <button class="cmp-day-btn active" data-days="30">30D</button>
+          <button class="cmp-day-btn" data-days="90">90D</button>
+          <button id="compare-panel-close" class="chart-close" title="Cerrar">&#10005;</button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div id="compare-loader" class="chart-loader">Cargando gr&aacute;fico...</div>
+        <div id="compare-error" class="chart-error hidden"></div>
+        <canvas id="compare-chart" class="hidden"></canvas>
+      </div>
+    </div>
   </main>
+
+  <!-- Compare bar (sticky bottom) -->
+  <div id="compare-bar" class="compare-bar hidden" role="region" aria-label="Comparador">
+    <div class="compare-bar-inner">
+      <div id="compare-chips" class="compare-chips"></div>
+      <div class="compare-bar-actions">
+        <span id="compare-hint" class="compare-hint">Selecciona 2 o 3 criptos</span>
+        <button id="compare-btn" class="compare-btn" disabled>Comparar seleccionadas</button>
+        <button id="compare-clear" class="compare-clear">Limpiar</button>
+      </div>
+    </div>
+  </div>
 
   <footer>
     <p>Datos proporcionados por <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

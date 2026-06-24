@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeckoTools &mdash; Iniciar sesi&oacute;n</title>
+  <script>(function(){var t=localStorage.getItem("gt_theme")||"dark";document.documentElement.setAttribute("data-theme",t);}());</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="/" class="logo" style="text-decoration:none;color:inherit">GeckoTools</a>
+      <div class="header-right">
+        <button id="theme-toggle" class="theme-toggle" title="Cambiar a modo claro" aria-label="Cambiar a modo claro">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <div class="auth-card">
+      <div>
+        <h1 class="auth-title">Iniciar sesi&oacute;n</h1>
+        <p class="auth-subtitle">Accede a tu portfolio de criptomonedas</p>
+      </div>
+
+      {% if error %}
+      <div class="auth-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form class="auth-form" method="POST" action="{{ url_for('login_page') }}{{ ('?next=' + request.args.get('next', '')) if request.args.get('next') else '' }}" novalidate>
+        <div class="auth-field">
+          <label class="auth-label" for="username">Usuario</label>
+          <input
+            class="auth-input"
+            type="text"
+            id="username"
+            name="username"
+            placeholder="Tu nombre de usuario"
+            autocomplete="username"
+            required
+            autofocus
+          />
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="password">Contrase&ntilde;a</label>
+          <input
+            class="auth-input"
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Tu contrase&ntilde;a"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <label class="auth-checkbox-row">
+          <input type="checkbox" name="remember" value="1" />
+          Recordarme en este dispositivo
+        </label>
+        <button type="submit" class="auth-submit">Entrar</button>
+      </form>
+
+      <p class="auth-footer">
+        &iquest;No tienes cuenta?
+        <a href="{{ url_for('register_page') }}">Reg&iacute;strate gratis</a>
+      </p>
+    </div>
+  </main>
+
+  <footer>
+    <p>Datos proporcionados por <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></p>
+  </footer>
+
+  <script>
+    const THEME_KEY   = "gt_theme";
+    const themeToggle = document.getElementById("theme-toggle");
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      const lbl = t === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
+      themeToggle.title = lbl;
+      themeToggle.setAttribute("aria-label", lbl);
+    }
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      applyTheme(next);
+      localStorage.setItem(THEME_KEY, next);
+    });
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+  </script>
+</body>
+</html>
