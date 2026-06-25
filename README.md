@@ -2,6 +2,11 @@
 
 Dashboard de criptomonedas con portfolio personal, autenticación de usuarios y análisis de P&L en tiempo real. Datos proporcionados por la API pública de CoinGecko.
 
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-lightgrey?logo=flask)
+![Tests](https://img.shields.io/badge/tests-153%20passed-brightgreen?logo=pytest)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 ---
 
 ## Capturas de pantalla
@@ -20,12 +25,13 @@ Dashboard de criptomonedas con portfolio personal, autenticación de usuarios y 
 
 | Capa | Tecnología |
 |------|-----------|
-| Backend | Python 3.11 · Flask 3.1 |
+| Backend | Python 3.10+ · Flask 3.1 |
 | Base de datos | SQLite 3 (vía `sqlite3` estándar) |
-| Autenticación | Flask-Login 0.6 · Werkzeug (bcrypt hashing) |
+| Autenticación | Flask-Login 0.6 · Werkzeug (PBKDF2 hashing) |
 | Gráficos | Chart.js 4.4 (CDN) |
 | Datos de mercado | [CoinGecko API](https://www.coingecko.com/en/api) (pública, sin clave) |
 | Frontend | HTML5 · CSS3 (custom properties) · JavaScript ES2020 (vanilla) |
+| Testing | pytest · pytest-cov · Selenium 4 · webdriver-manager |
 
 ---
 
@@ -69,6 +75,7 @@ Dashboard de criptomonedas con portfolio personal, autenticación de usuarios y 
 ### Prerrequisitos
 - Python 3.10 o superior
 - `pip`
+- Google Chrome (sólo necesario para los tests de UI con Selenium)
 
 ### Pasos
 
@@ -78,15 +85,15 @@ git clone https://github.com/tu-usuario/geckotools.git
 cd geckotools
 
 # 2. Crear y activar el entorno virtual
-python -m venv venv
+python -m venv .venv
 
-# Windows
-venv\Scripts\activate
+# Windows (PowerShell)
+.venv\Scripts\activate
 
 # macOS / Linux
-source venv/bin/activate
+source .venv/bin/activate
 
-# 3. Instalar dependencias
+# 3. Instalar dependencias de la aplicación
 pip install -r requirements.txt
 
 # 4. Configurar la clave secreta (recomendado en producción)
@@ -108,24 +115,85 @@ La base de datos `geckotools.db` se crea automáticamente en el directorio raíz
 
 ---
 
+## Tests
+
+El proyecto cuenta con **153 tests** organizados en tres niveles:
+
+| Suite | Archivo | Tipo | Nº tests | Descripción |
+|-------|---------|------|----------|-------------|
+| Unitarios + API | `tests/test_api.py` | Unitario | 70 | Rutas Flask con CoinGecko mockeado |
+| Integración | `tests/test_integration.py` | Integración | 49 | Flujos completos: registro, login, transacciones, P&L |
+| UI (Selenium) | `tests/test_ui.py` | End-to-end | 34 | Navegador headless Chrome real |
+
+### Requisitos para los tests
+
+```bash
+pip install -r requirements-test.txt
+```
+
+> Los tests de UI requieren **Google Chrome** instalado. El ChromeDriver se descarga automáticamente mediante `webdriver-manager`.
+
+### Ejecutar los tests
+
+**Suite completa (con cobertura):**
+```bash
+python run_tests.py
+```
+
+**Suite completa (sin reporte de cobertura, más rápido):**
+```bash
+python run_tests.py --no-cov
+```
+
+**Solo tests unitarios e integración (sin navegador):**
+```bash
+python -m pytest tests/test_api.py tests/test_integration.py -v
+```
+
+**Solo tests de UI:**
+```bash
+python -m pytest tests/test_ui.py -v
+```
+
+**Un test concreto:**
+```bash
+python -m pytest tests/test_api.py::TestPortfolioAPI::test_buy_transaction -v
+```
+
+**Con reporte de cobertura HTML:**
+```bash
+python -m pytest tests/test_api.py tests/test_integration.py --cov=app --cov-report=html
+# Abre htmlcov/index.html en el navegador
+```
+
+---
+
 ## Estructura del proyecto
 
 ```
 geckotools/
-├── app.py                  # Backend Flask: rutas, auth, API proxy, BD
-├── geckotools.db           # Base de datos SQLite (generada en runtime)
-├── requirements.txt        # Dependencias Python
+├── app.py                      # Backend Flask: rutas, auth, API proxy, BD
+├── geckotools.db               # Base de datos SQLite (generada en runtime)
+├── requirements.txt            # Dependencias de la aplicación
+├── requirements-test.txt       # Dependencias adicionales para tests
+├── run_tests.py                # Script auxiliar para ejecutar la suite completa
 ├── templates/
-│   ├── index.html          # Página de mercado
-│   ├── portfolio.html      # Página de portfolio
-│   ├── login.html          # Página de inicio de sesión
-│   └── register.html       # Página de registro
-└── static/
-    ├── css/
-    │   └── style.css       # Estilos globales con variables CSS (dark/light)
-    └── js/
-        ├── main.js         # Lógica de la página de mercado
-        └── portfolio.js    # Lógica de la página de portfolio
+│   ├── index.html              # Página de mercado
+│   ├── portfolio.html          # Página de portfolio (requiere login)
+│   ├── login.html              # Inicio de sesión
+│   └── register.html           # Registro de usuario
+├── static/
+│   ├── css/
+│   │   └── style.css           # Estilos globales con variables CSS (dark/light)
+│   └── js/
+│       ├── main.js             # Lógica de la página de mercado
+│       └── portfolio.js        # Lógica de la página de portfolio
+└── tests/
+    ├── __init__.py
+    ├── conftest.py             # Fixtures compartidas: app, client, auth_client
+    ├── test_api.py             # Tests unitarios de rutas y API proxy
+    ├── test_integration.py     # Tests de integración: flujos end-to-end vía HTTP
+    └── test_ui.py              # Tests de UI con Selenium (Chrome headless)
 ```
 
 ---
@@ -164,14 +232,14 @@ CREATE INDEX idx_tx_user ON transactions(user_id);
 
 ## API interna
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| `GET` | `/api/top-cryptos` | Top 20 por capitalización |
-| `GET` | `/api/chart/<coin_id>` | Precios históricos (30 d) |
-| `GET` | `/api/search?query=` | Búsqueda de criptos |
-| `GET` | `/api/prices?ids=` | Precios actuales de una lista de IDs |
-| `GET` | `/api/portfolio/transactions` | Transacciones del usuario autenticado |
-| `POST` | `/api/portfolio/transactions` | Registrar nueva transacción |
+| Método | Ruta | Auth | Descripción |
+|--------|------|------|-------------|
+| `GET` | `/api/top-cryptos` | No | Top 20 por capitalización (caché 5 min) |
+| `GET` | `/api/chart/<coin_id>?days=N` | No | Precios históricos (por defecto 30 d) |
+| `GET` | `/api/search?query=` | No | Búsqueda de criptos en CoinGecko |
+| `GET` | `/api/prices?ids=` | No | Precios actuales de una lista de IDs |
+| `GET` | `/api/portfolio/transactions` | Sí | Transacciones del usuario autenticado |
+| `POST` | `/api/portfolio/transactions` | Sí | Registrar nueva transacción (buy/sell) |
 
 ---
 

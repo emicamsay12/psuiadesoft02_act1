@@ -220,6 +220,8 @@ def register_page():
             error = "El nombre de usuario debe tener entre 3 y 32 caracteres."
         elif not re.match(r'^[a-zA-Z0-9_.-]+$', username):
             error = "El nombre de usuario solo puede contener letras, n\u00fameros, guiones y puntos."
+        elif not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+            error = "El correo electr\u00f3nico no es v\u00e1lido."
         elif len(password) < 8:
             error = "La contrase\u00f1a debe tener al menos 8 caracteres."
         elif password != confirm:
